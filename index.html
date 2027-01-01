@@ -1,231 +1,99 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Toodlebble Auth Bridge</title>
-    <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            text-align: center;
-            padding: 28px 16px;
-            background-color: #f4f4f9;
-            color: #333;
-        }
-        .card {
-            background: #ffffff;
-            border-radius: 10px;
-            padding: 22px;
-            max-width: 440px;
-            margin: 0 auto;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-            text-align: left;
-        }
-        h2 {
-            margin: 0 0 8px;
-            text-align: center;
-        }
-        .status {
-            text-align: center;
-            font-size: 14px;
-            color: #555;
-            margin-bottom: 16px;
-        }
-        .btn {
-            display: block;
-            width: 100%;
-            box-sizing: border-box;
-            text-align: center;
-            background-color: #ff4757;
-            color: #ffffff;
-            padding: 12px 16px;
-            text-decoration: none;
-            border: none;
-            border-radius: 6px;
-            font-size: 15px;
-            font-weight: bold;
-            cursor: pointer;
-            margin-top: 10px;
-        }
-        .btn-sub {
-            background-color: #eef1f5;
-            color: #222;
-            font-size: 13px;
-            font-weight: 600;
-        }
-        .divider {
-            border: 0;
-            border-top: 1px solid #e5e7eb;
-            margin: 20px 0;
-        }
-        label {
-            display: block;
-            font-size: 13px;
-            font-weight: 600;
-            margin-top: 10px;
-            margin-bottom: 4px;
-        }
-        input[type="text"], input[type="password"], textarea {
-            width: 100%;
-            box-sizing: border-box;
-            padding: 10px;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            font-size: 14px;
-        }
-        textarea {
-            font-size: 12px;
-            resize: vertical;
-        }
-        .hint {
-            font-size: 12px;
-            color: #666;
-            margin-top: 6px;
-            line-height: 1.5;
-        }
-        .msg {
-            margin-top: 10px;
-            font-size: 13px;
-            color: #b91c1c;
-            min-height: 18px;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Toodledo Auth Code</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f4f5f7;
+      color: #222;
+      padding: 32px 16px;
+      margin: 0;
+    }
+    .box {
+      max-width: 480px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 8px;
+      padding: 24px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+    h1 { font-size: 20px; margin: 0 0 12px; }
+    .field { margin-top: 14px; }
+    label { display: block; font-size: 13px; color: #555; margin-bottom: 6px; }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      font-size: 16px;
+      padding: 10px 12px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    button {
+      margin-top: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+      border: 0;
+      border-radius: 6px;
+      background: #1f6feb;
+      color: #fff;
+      cursor: pointer;
+    }
+    .meta { margin-top: 12px; font-size: 13px; color: #666; word-break: break-all; }
+  </style>
 </head>
 <body>
-    <div class="card">
-        <h2>Toodlebble</h2>
-        <p id="status" class="status">Toodledo 認証の準備中...</p>
+  <div class="box">
+    <h1>Toodledo Authorization Code</h1>
+    <p id="status">Waiting for query parameters...</p>
 
-        <!-- 1. 外部ブラウザ向け導線 -->
-        <a id="auth-link" class="btn" href="#" target="_blank" rel="noopener noreferrer">
-            外部ブラウザで Toodledo ログインを開く
-        </a>
-        <button id="copy-url-btn" class="btn btn-sub" type="button">
-            認証URLをコピー
-        </button>
-        <label for="auth-url-box">認証URL（長押しコピー用）</label>
-        <textarea id="auth-url-box" rows="3" readonly></textarea>
-
-        <hr class="divider">
-
-        <!-- 2. code 手入力フォールバック -->
-        <form id="manual-form">
-            <label for="code-input">Authorization Code (code) *</label>
-            <input id="code-input" type="text" placeholder="例: abc123def456..." autocomplete="off">
-
-            <label for="key-input">Client Secret (key / 任意)</label>
-            <input id="key-input" type="password" placeholder="必要な場合のみ入力" autocomplete="off">
-
-            <button class="btn" type="submit">Pebble に送信して閉じる</button>
-            <div id="msg" class="msg"></div>
-        </form>
-
-        <p class="hint">
-            ※ WebView 内で自動リダイレクトされた場合は、そのまま Pebble へ戻ります。<br>
-            ※ 外部ブラウザで承認後、URL または画面に表示された <code>code</code> を貼り付けて送信してください。
-        </p>
+    <div class="field">
+      <label for="code">code (copy and paste into Pebble app)</label>
+      <input id="code" type="text" readonly>
+      <button id="copy-btn" type="button">Copy code</button>
     </div>
 
-    <script>
-        (function() {
-            function getQueryParam(name, fallback) {
-                var params = new URLSearchParams(window.location.search);
-                return params.get(name) || fallback;
-            }
+    <div class="meta">state: <span id="state">-</span></div>
+  </div>
 
-            function extractCodeFromInput(value) {
-                var trimmed = (value || "").trim();
-                if (!trimmed) return "";
+  <script>
+    (function() {
+      var params = new URLSearchParams(window.location.search);
+      var code = params.get('code') || '';
+      var state = params.get('state') || '';
+      var error = params.get('error') || '';
 
-                // URL や ?code=... / #code=... が丸ごと貼られた場合に対応
-                if (trimmed.indexOf("code=") !== -1) {
-                    try {
-                        var normalized = trimmed.replace(/^[^?#]*[?#]/, "");
-                        var p = new URLSearchParams(normalized);
-                        if (p.get("code")) return p.get("code").trim();
-                    } catch (_) {}
-                    var m = trimmed.match(/[?#&]code=([^&#]+)/);
-                    if (m && m[1]) return decodeURIComponent(m[1]).trim();
-                }
-                return trimmed;
-            }
+      var statusEl = document.getElementById('status');
+      var codeEl = document.getElementById('code');
+      var stateEl = document.getElementById('state');
+      var copyBtn = document.getElementById('copy-btn');
 
-            function closeToPebble(payload) {
-                var returnTo = getQueryParam("return_to", "pebblejs://close#");
-                var separator = returnTo.indexOf("#") === -1 && !returnTo.endsWith("=") ? "#" : "";
-                var target = returnTo + separator + encodeURIComponent(JSON.stringify(payload));
-                window.location.href = target;
-            }
+      stateEl.textContent = state || '-';
 
-            var baseUrl = window.location.origin + window.location.pathname;
-            var state = Math.floor(Math.random() * 1000000000000);
-            var authUrl =
-                "https://api.toodledo.com/3/account/authorize.php" +
-                "?response_type=code" +
-                "&client_id=toodlebble" +
-                "&state=" + state +
-                "&scope=" + encodeURIComponent("basic tasks write") +
-                "&redirect_uri=" + encodeURIComponent(baseUrl);
+      if (error) {
+        statusEl.textContent = 'Authorization error: ' + error;
+      } else if (code) {
+        statusEl.textContent = 'Authorization succeeded.';
+        codeEl.value = code;
+      } else {
+        statusEl.textContent = 'No code found in URL.';
+      }
 
-            var authLink = document.getElementById("auth-link");
-            var urlBox = document.getElementById("auth-url-box");
-            var copyBtn = document.getElementById("copy-url-btn");
-            var codeInput = document.getElementById("code-input");
-            var keyInput = document.getElementById("key-input");
-            var statusEl = document.getElementById("status");
-            var msgEl = document.getElementById("msg");
-
-            authLink.href = authUrl;
-            urlBox.value = authUrl;
-
-            copyBtn.addEventListener("click", function() {
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(authUrl).then(function() {
-                        msgEl.style.color = "#15803d";
-                        msgEl.textContent = "認証URLをコピーしました。ブラウザに貼り付けて開いてください。";
-                    }).catch(function() {
-                        urlBox.select();
-                        msgEl.style.color = "#333";
-                        msgEl.textContent = "URLを選択しました。コピーしてブラウザで開いてください。";
-                    });
-                } else {
-                    urlBox.select();
-                    msgEl.style.color = "#333";
-                    msgEl.textContent = "URLを選択しました。コピーしてブラウザで開いてください。";
-                }
-            });
-
-            // Toodledo から ?code=... で戻ってきた場合の自動処理
-            var returnedCode = getQueryParam("code", "");
-            if (returnedCode) {
-                codeInput.value = returnedCode;
-                statusEl.textContent = "認証コードを取得しました。Pebble へ戻ります...";
-                setTimeout(function() {
-                    closeToPebble({ code: returnedCode });
-                }, 400);
-            } else {
-                statusEl.textContent = "外部ブラウザで認証するか、code を手入力してください。";
-            }
-
-            // 手入力フォーム送信
-            document.getElementById("manual-form").addEventListener("submit", function(e) {
-                e.preventDefault();
-                var code = extractCodeFromInput(codeInput.value);
-                var key = (keyInput.value || "").trim();
-
-                if (!code) {
-                    msgEl.style.color = "#b91c1c";
-                    msgEl.textContent = "code を入力してください。";
-                    return;
-                }
-
-                var payload = { code: code };
-                if (key) payload.key = key;
-
-                statusEl.textContent = "Pebble へ送信中...";
-                closeToPebble(payload);
-            });
-        })();
-    </script>
+      copyBtn.addEventListener('click', function() {
+        if (!codeEl.value) return;
+        codeEl.select();
+        codeEl.setSelectionRange(0, codeEl.value.length);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(codeEl.value).catch(function() {
+            document.execCommand('copy');
+          });
+        } else {
+          document.execCommand('copy');
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
