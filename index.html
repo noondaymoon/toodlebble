@@ -1,97 +1,133 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Toodledo Auth Code</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Toodledo Auth Helper</title>
   <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #f4f5f7;
-      color: #222;
-      padding: 32px 16px;
-      margin: 0;
-    }
-    .box {
-      max-width: 480px;
-      margin: 0 auto;
-      background: #fff;
-      border-radius: 8px;
-      padding: 24px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-    }
-    h1 { font-size: 20px; margin: 0 0 12px; }
-    .field { margin-top: 14px; }
-    label { display: block; font-size: 13px; color: #555; margin-bottom: 6px; }
-    input {
-      width: 100%;
-      box-sizing: border-box;
-      font-size: 16px;
-      padding: 10px 12px;
-      border: 1px solid #ccc;
-      border-radius: 6px;
-    }
-    button {
-      margin-top: 10px;
-      padding: 10px 16px;
-      font-size: 14px;
-      border: 0;
-      border-radius: 6px;
-      background: #1f6feb;
-      color: #fff;
-      cursor: pointer;
-    }
-    .meta { margin-top: 12px; font-size: 13px; color: #666; word-break: break-all; }
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 24px auto; padding: 0 16px; background: #111; color: #eee; }
+    button, input { font-size: 15px; padding: 10px; width: 100%; box-sizing: border-box; margin-top: 8px; }
+    button { cursor: pointer; }
+    .box { background: #1e1e1e; border: 1px solid #444; padding: 12px; border-radius: 6px; margin-top: 16px; }
+    .ok { color: #7CFC9A; }
+    .err { color: #FF7B7B; }
+    code { word-break: break-all; }
   </style>
 </head>
 <body>
-  <div class="box">
-    <h1>Toodledo Authorization Code</h1>
-    <p id="status">Waiting for query parameters...</p>
+  <h2>Toodledo OAuth Helper</h2>
 
-    <div class="field">
-      <label for="code">code (copy and paste into Pebble app)</label>
-      <input id="code" type="text" readonly>
-      <button id="copy-btn" type="button">Copy code</button>
-    </div>
+  <div class="box" id="start-box">
+    <div>1. Generate a one-time state and open Toodledo authorization:</div>
+    <button id="start-btn" type="button">Authorize with Toodledo</button>
+  </div>
 
-    <div class="meta">state: <span id="state">-</span></div>
+  <div class="box" id="result-box" style="display:none;">
+    <div id="status"></div>
+    <label for="code-out">Authorization Code (paste into Pebble Clay):</label>
+    <input id="code-out" type="text" readonly>
+    <button id="copy-btn" type="button">Copy Code</button>
+    <button id="clear-btn" type="button">Clear Saved State &amp; Code</button>
   </div>
 
   <script>
-    (function() {
-      var params = new URLSearchParams(window.location.search);
-      var code = params.get('code') || '';
-      var state = params.get('state') || '';
-      var error = params.get('error') || '';
+    (function () {
+      var CLIENT_ID = 'toodlebble';
+      var REDIRECT_URI = window.location.origin + window.location.pathname;
+      var STORAGE_KEY = 'toodledo_oauth_state_v1';
+      var TTL_MS = 10 * 60 * 1000; // 10 minutes
 
-      var statusEl = document.getElementById('status');
-      var codeEl = document.getElementById('code');
-      var stateEl = document.getElementById('state');
-      var copyBtn = document.getElementById('copy-btn');
-
-      stateEl.textContent = state || '-';
-
-      if (error) {
-        statusEl.textContent = 'Authorization error: ' + error;
-      } else if (code) {
-        statusEl.textContent = 'Authorization succeeded.';
-        codeEl.value = code;
-      } else {
-        statusEl.textContent = 'No code found in URL.';
+      function randomStateHex() {
+        var bytes = new Uint8Array(16);
+        crypto.getRandomValues(bytes);
+        return Array.prototype.map.call(bytes, function (b) {
+          return ('0' + b.toString(16)).slice(-2);
+        }).join('');
       }
 
-      copyBtn.addEventListener('click', function() {
-        if (!codeEl.value) return;
-        codeEl.select();
-        codeEl.setSelectionRange(0, codeEl.value.length);
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(codeEl.value).catch(function() {
-            document.execCommand('copy');
-          });
-        } else {
-          document.execCommand('copy');
+      function setStatus(text, isError) {
+        var el = document.getElementById('status');
+        el.textContent = text;
+        el.className = isError ? 'err' : 'ok';
+      }
+
+      document.getElementById('start-btn').addEventListener('click', function () {
+        var state = randomStateHex();
+        try {
+          sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+            state: state,
+            exp: Date.now() + TTL_MS
+          }));
+        } catch (e) {
+          setStatus('Failed to store state in sessionStorage.', true);
+          return;
         }
+
+        var authUrl = 'https://api.toodledo.com/3/account/authorize.php' +
+          '?response_type=code' +
+          '&client_id=' + encodeURIComponent(CLIENT_ID) +
+          '&state=' + encodeURIComponent(state) +
+          '&redirect_uri=' + encodeURIComponent(REDIRECT_URI) +
+          '&scope=basic%20tasks%20write';
+
+        window.location.assign(authUrl);
+      });
+
+      var params = new URLSearchParams(window.location.search);
+      var err = params.get('error');
+      var code = params.get('code');
+      var returnedState = params.get('state');
+
+      if (err || code || returnedState) {
+        var resultBox = document.getElementById('result-box');
+        resultBox.style.display = 'block';
+
+        var savedRaw = null;
+        try { savedRaw = sessionStorage.getItem(STORAGE_KEY); } catch (e) {}
+        sessionStorage.removeItem(STORAGE_KEY); // one-time use
+
+        var saved = null;
+        try { saved = savedRaw ? JSON.parse(savedRaw) : null; } catch (e) {}
+
+        // Clean query parameters from address bar to reduce accidental leakage
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState({}, document.title, REDIRECT_URI);
+        }
+
+        if (err) {
+          setStatus('Authorization error: ' + err, true);
+          return;
+        }
+        if (!saved || !saved.state || Date.now() > saved.exp) {
+          setStatus('State expired or missing. Start again from step 1.', true);
+          return;
+        }
+        if (!returnedState || returnedState !== saved.state) {
+          setStatus('State mismatch! Possible CSRF or stale redirect.', true);
+          return;
+        }
+        if (!code) {
+          setStatus('No authorization code returned.', true);
+          return;
+        }
+
+        setStatus('State verified. Copy the code below into Pebble settings.', false);
+        document.getElementById('code-out').value = code;
+      }
+
+      document.getElementById('copy-btn').addEventListener('click', function () {
+        var input = document.getElementById('code-out');
+        if (!input.value) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(input.value).catch(function () {});
+        }
+        input.select();
+      });
+
+      document.getElementById('clear-btn').addEventListener('click', function () {
+        try { sessionStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        document.getElementById('code-out').value = '';
+        setStatus('Cleared.', false);
       });
     })();
   </script>
